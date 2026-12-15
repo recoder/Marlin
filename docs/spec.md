@@ -118,7 +118,7 @@ Handling:
 - Names: `snake_case`, one verb or view per tool.
 - Inputs: flat, small, all optional except the obvious key (`id`, `title`). Dates are `YYYY-MM-DD` strings. Durations are minutes (not milliseconds); the server converts.
 - Annotations per MCP: read tools `readOnlyHint=true`; writes `readOnlyHint=false`, `destructiveHint=false` (no tool deletes data), `idempotentHint` true for `update_item` and `track_time`, false for creates and `complete_task`. `openWorldHint=false` (Marvin is the only external system).
-- Output: every tool returns `structuredContent` with a stable JSON object plus one short `text` block that summarizes the result for the model. The JSON schema is generated from C# record types.
+- Output: every tool returns `structuredContent` with a stable JSON object, and one `text` block that holds a short summary line, a newline, and the same JSON as compact text. Clients that pass only the text block to the model (for example Claude) still get the full result. The JSON schema is generated from C# record types.
 - Errors: tool failures are MCP tool results with `isError=true` and a short message. JSON-RPC protocol errors are reserved for malformed requests. Stack traces and secrets never appear in results.
 - Item view (`ItemView`) used by list tools and writes. It has base fields and metadata fields.
 - Base fields are always present:
