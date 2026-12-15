@@ -137,7 +137,7 @@ public sealed class OAuthServiceTests
         h.Verifier.ApiValid = false;
         var outcome = await h.Service.CompleteLoginAsync(requestId, "bad-token", null, null);
         Assert.Null(outcome.RedirectUrl);
-        Assert.NotNull(outcome.Error);
+        Assert.Contains("API token", outcome.Error);
         Assert.Empty(h.Store.ListConnections());
         Assert.True(h.Logins.TryGet(requestId, out _));
 
@@ -145,7 +145,7 @@ public sealed class OAuthServiceTests
         h.Verifier.FullValid = false;
         var fullOutcome = await h.Service.CompleteLoginAsync(requestId, "api-token", "bad-full", null);
         Assert.Null(fullOutcome.RedirectUrl);
-        Assert.Contains("Could not verify", fullOutcome.Error);
+        Assert.Contains("full access token", fullOutcome.Error);
         Assert.Empty(h.Store.ListConnections());
     }
 
