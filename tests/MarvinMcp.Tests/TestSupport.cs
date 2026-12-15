@@ -154,10 +154,12 @@ internal sealed class FakeVerifier : ICredentialVerifier
     public bool FullValid { get; set; } = true;
     public List<(string Api, string? Full)> Calls { get; } = [];
 
-    public Task<(bool ApiValid, bool FullValid)> VerifyAsync(string apiToken, string? fullAccessToken, CancellationToken ct = default)
+    public Task<CredentialCheck> VerifyAsync(string apiToken, string? fullAccessToken, CancellationToken ct = default)
     {
         Calls.Add((apiToken, fullAccessToken));
-        return Task.FromResult((ApiValid, FullValid));
+        return Task.FromResult(new CredentialCheck(
+            ApiValid ? null : "Marvin rejected the API token. Check the token and try again.",
+            FullValid ? null : "Marvin rejected the full access token. Check the token and try again."));
     }
 }
 

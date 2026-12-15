@@ -113,14 +113,14 @@ public sealed class OAuthService(
             return new LoginOutcome(null, "The label must be 200 characters or less.");
         }
 
-        var (apiValid, fullValid) = await verifier.VerifyAsync(api, full, ct).ConfigureAwait(false);
-        if (!apiValid)
+        var check = await verifier.VerifyAsync(api, full, ct).ConfigureAwait(false);
+        if (check.ApiError is not null)
         {
-            return new LoginOutcome(null, "Could not verify the tokens with Marvin. Check them and try again.");
+            return new LoginOutcome(null, check.ApiError);
         }
-        if (full is not null && !fullValid)
+        if (full is not null && check.FullError is not null)
         {
-            return new LoginOutcome(null, "Could not verify the tokens with Marvin. Check them and try again.");
+            return new LoginOutcome(null, check.FullError);
         }
 
         var now = NowMs();
