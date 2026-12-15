@@ -236,17 +236,27 @@ public static class OAuthEndpoints
         context.Response.Headers.Pragma = "no-cache";
     }
 
-    private static bool OriginAllowed(HttpRequest request, string publicUrl)
+    // The login page sets Referrer-Policy: no-referrer. With that policy, browsers send
+    // Origin: null (or no Origin) and no Referer when the login form is posted. The form
+    // is still protected by the Sec-Fetch-Site header when present, and by the
+    // SameSite=Strict login cookie together with the random request_id.
+    public static bool OriginAllowed(HttpRequest request, string publicUrl)
     {
-        var source = request.Headers.Origin.ToString();
-        if (string.IsNullOrEmpty(source))
+        var origin = request.Headers.Origin.ToString();
+        if (origin.Length > 0 && !string.Equals(origin, "null", StringComparison.OrdinalIgnoreCase))
         {
-            source = request.Headers.Referer.ToString();
+            return SameAuthority(origin, publicUrl);
         }
-        if (string.IsNullOrEmpty(source) || !Uri.TryCreate(source, UriKind.Absolute, out var uri))
+        var referer = request.Headers.Referer.ToString();
+        if (referer.Length > 0)
         {
-            return false;
+            return SameAuthority(referer, publicUrl);
         }
-        return string.Equals(uri.GetLeftPart(UriPartial.Authority), publicUrl, StringComparison.OrdinalIgnoreCase);
+        var fetchSite = request.Headers["Sec-Fetch-Site"].ToString();
+        return fetchSite.Length == 0 || string.Equals(fetchSite, "same-origin", StringComparison.OrdinalIgnoreCase);
     }
+
+    private static bool SameAuthority(string source, string publicUrl) =>
+        Uri.TryCreate(source, UriKind.Absolute, out var uri)
+        && string.Equals(uri.GetLeftPart(UriPartial.Authority), publicUrl, StringComparison.OrdinalIgnoreCase);
 }
