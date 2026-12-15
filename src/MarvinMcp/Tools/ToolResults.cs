@@ -19,11 +19,17 @@ public static class ToolJson
 
 public static class ToolResult
 {
-    public static CallToolResult Ok<T>(T value, string summary) => new()
+    // MCP clients such as Claude pass only the text block to the model, not
+    // structuredContent. Put the full JSON in the text block too.
+    public static CallToolResult Ok<T>(T value, string summary)
     {
-        Content = [new TextContentBlock { Text = summary }],
-        StructuredContent = JsonSerializer.SerializeToElement(value, ToolJson.Options),
-    };
+        var structured = JsonSerializer.SerializeToElement(value, ToolJson.Options);
+        return new CallToolResult
+        {
+            Content = [new TextContentBlock { Text = $"{summary}\n{structured.GetRawText()}" }],
+            StructuredContent = structured,
+        };
+    }
 }
 
 public sealed record TestConnectionResult(bool Ok, bool LimitedTokenValid, bool FullTokenConfigured);

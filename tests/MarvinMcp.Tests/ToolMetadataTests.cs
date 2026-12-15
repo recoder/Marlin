@@ -69,7 +69,7 @@ public sealed class ToolMetadataTests
     }
 
     [Fact]
-    public async Task ToolWrappers_ReturnSummaryTextAndStructuredContent()
+    public async Task ToolWrappers_ReturnSummaryWithFullJsonInTextAndStructuredContent()
     {
         var kit = ToolKit.Create((request, _) => request.RequestUri!.AbsolutePath switch
         {
@@ -82,27 +82,46 @@ public sealed class ToolMetadataTests
 
         var read = new ReadTools(kit.Runtime);
         var test = await read.TestConnection();
-        Assert.Equal("Marvin accepted the API token.", Text(test));
+        Assert.Equal("Marvin accepted the API token.", Summary(test));
         Assert.True(test.StructuredContent!.Value.GetProperty("ok").GetBoolean());
+        Assert.Equal(test.StructuredContent.Value.GetRawText(), JsonFromText(test).GetRawText());
 
         var today = await read.GetToday("2026-12-15");
-        Assert.Equal("Today (2026-12-15): 1 item.", Text(today));
+        Assert.Equal("Today (2026-12-15): 1 item.", Summary(today));
         var structured = today.StructuredContent!.Value;
         Assert.Equal("2026-12-15", structured.GetProperty("date").GetString());
         Assert.Equal("t1", structured.GetProperty("items")[0].GetProperty("id").GetString());
         Assert.False(structured.GetProperty("truncated").GetBoolean());
         Assert.Equal(System.Text.Json.JsonValueKind.Null, structured.GetProperty("note").ValueKind);
+        var textJson = JsonFromText(today);
+        Assert.Equal("Task", textJson.GetProperty("items")[0].GetProperty("title").GetString());
+        Assert.Equal(structured.GetRawText(), textJson.GetRawText());
 
         var write = new WriteTools(kit.Runtime);
         var complete = await write.CompleteTask("t1");
-        Assert.Equal("Marked task t1 as done.", Text(complete));
+        Assert.Equal("Marked task t1 as done.", Summary(complete));
         Assert.Equal("t1", complete.StructuredContent!.Value.GetProperty("id").GetString());
+        Assert.Equal("t1", JsonFromText(complete).GetProperty("id").GetString());
 
         var dump = await write.Braindump("One\nTwo");
-        Assert.Equal("Created 2 tasks.", Text(dump));
+        Assert.Equal("Created 2 tasks.", Summary(dump));
         Assert.Equal(2, dump.StructuredContent!.Value.GetProperty("requested").GetInt32());
+        Assert.Equal(2, JsonFromText(dump).GetProperty("requested").GetInt32());
     }
 
     private static string Text(CallToolResult result) =>
         result.Content.OfType<TextContentBlock>().Single().Text;
+
+    private static string Summary(CallToolResult result) => Text(result).Split('\n', 2)[0];
+
+    private static System.Text.Json.JsonElement JsonFromText(CallToolResult result)
+    {
+        var text = Text(result);
+        var newline = text.IndexOf('\n');
+        Assert.True(newline > 0, "text block must have a summary line and JSON");
+        using var document = System.Text.Json.JsonDocument.Parse(text[(newline + 1)..]);
+        var json = document.RootElement.Clone();
+        Assert.Equal(System.Text.Json.JsonValueKind.Object, json.ValueKind);
+        return json;
+    }
 }
