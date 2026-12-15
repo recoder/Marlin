@@ -50,6 +50,7 @@ public sealed class OAuthServiceTests
         Assert.Equal(["S256"], (string[])server["code_challenge_methods_supported"]!);
         Assert.Equal(["none"], (string[])server["token_endpoint_auth_methods_supported"]!);
         Assert.Equal(true, server["client_id_metadata_document_supported"]);
+        Assert.Equal(true, server["authorization_response_iss_parameter_supported"]);
     }
 
     [Fact]

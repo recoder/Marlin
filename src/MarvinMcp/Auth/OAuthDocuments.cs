@@ -23,6 +23,7 @@ public static class OAuthDocuments
         ["token_endpoint_auth_methods_supported"] = new[] { "none" },
         ["revocation_endpoint_auth_methods_supported"] = new[] { "none" },
         ["client_id_metadata_document_supported"] = true,
+        ["authorization_response_iss_parameter_supported"] = true,
         ["scopes_supported"] = new[] { "marvin" },
     };
 }

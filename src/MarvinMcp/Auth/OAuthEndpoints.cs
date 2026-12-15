@@ -201,7 +201,7 @@ public static class OAuthEndpoints
     private static IResult LoginPage(HttpContext context, AuthorizeRequest request, string requestId, string? error, int statusCode)
     {
         var nonce = OpaqueTokens.New();
-        SetPageHeaders(context, nonce);
+        SetPageHeaders(context, nonce, formAction: FormAction(request.RedirectUri));
         return Results.Content(Pages.Login(request, requestId, error, nonce), "text/html; charset=utf-8", statusCode: statusCode);
     }
 
@@ -220,10 +220,10 @@ public static class OAuthEndpoints
             statusCode: statusCode);
     }
 
-    private static void SetPageHeaders(HttpContext context, string nonce, bool allowStyle = true)
+    private static void SetPageHeaders(HttpContext context, string nonce, bool allowStyle = true, string formAction = "'self'")
     {
         context.Response.Headers["Content-Security-Policy"] = allowStyle
-            ? $"default-src 'none'; style-src 'nonce-{nonce}'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+            ? $"default-src 'none'; style-src 'nonce-{nonce}'; form-action {formAction}; frame-ancestors 'none'; base-uri 'none'"
             : "default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
         context.Response.Headers["X-Content-Type-Options"] = "nosniff";
         context.Response.Headers["Referrer-Policy"] = "no-referrer";
@@ -259,4 +259,19 @@ public static class OAuthEndpoints
     private static bool SameAuthority(string source, string publicUrl) =>
         Uri.TryCreate(source, UriKind.Absolute, out var uri)
         && string.Equals(uri.GetLeftPart(UriPartial.Authority), publicUrl, StringComparison.OrdinalIgnoreCase);
+
+    // Chrome and Safari also apply form-action to the redirect after a form post.
+    // Allow the origin of the registered client redirect URI, so the login form
+    // can redirect back to the MCP client.
+    public static string FormAction(string redirectUri)
+    {
+        if (!Uri.TryCreate(redirectUri, UriKind.Absolute, out var uri))
+        {
+            return "'self'";
+        }
+        var source = uri.Scheme is "http" or "https"
+            ? uri.GetComponents(UriComponents.SchemeAndServer, UriFormat.UriEscaped)
+            : uri.Scheme + ":";
+        return $"'self' {source}";
+    }
 }
