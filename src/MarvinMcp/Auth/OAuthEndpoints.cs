@@ -260,18 +260,17 @@ public static class OAuthEndpoints
         Uri.TryCreate(source, UriKind.Absolute, out var uri)
         && string.Equals(uri.GetLeftPart(UriPartial.Authority), publicUrl, StringComparison.OrdinalIgnoreCase);
 
-    // Chrome and Safari also apply form-action to the redirect after a form post.
-    // Allow the origin of the registered client redirect URI, so the login form
-    // can redirect back to the MCP client.
+    // Chrome and Safari apply form-action to every redirect after a form post, not
+    // only the first one. A client callback can redirect to another host: Muse's
+    // callback on agent.meta.ai redirects to muse.ai. Allow all https redirects,
+    // loopback http, and the scheme of a non-web redirect URI.
     public static string FormAction(string redirectUri)
     {
-        if (!Uri.TryCreate(redirectUri, UriKind.Absolute, out var uri))
+        const string allowed = "'self' https: http://localhost:* http://127.0.0.1:* http://[::1]:*";
+        if (Uri.TryCreate(redirectUri, UriKind.Absolute, out var uri) && uri.Scheme is not ("http" or "https"))
         {
-            return "'self'";
+            return $"{allowed} {uri.Scheme}:";
         }
-        var source = uri.Scheme is "http" or "https"
-            ? uri.GetComponents(UriComponents.SchemeAndServer, UriFormat.UriEscaped)
-            : uri.Scheme + ":";
-        return $"'self' {source}";
+        return allowed;
     }
 }
